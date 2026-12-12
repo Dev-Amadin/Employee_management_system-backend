@@ -31,7 +31,7 @@ public class UserServiceImpl implements UserService {
 
     public UserDto getUserWithUsername(String username) {
         User user = userRepository.findByUsernameAndIsActive(username, true)
-                .orElseThrow(() -> new ResourceNotFoundException("User " + username + " not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User " + username + " not found or not active"));
 
         return UserMapper.mapToUserDTO(user);
     }
@@ -39,13 +39,9 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        return UserMapper.mapToUser(getUserWithUsername(username));
-
-        // return org.springframework.security.core.userdetails.User.builder()
-        //         .username(user.getUsername())
-        //         .password(user.getPassword())
-        //         .authorities(user.getRole())
-        //         .build();
+        User user = userRepository.findByUsernameAndIsActive(username, true)
+                .orElseThrow(() -> new ResourceNotFoundException("User " + username + " not found or not active"));
+        return user;
     }
 
     public UserDto createGuestUser(String username, String password) {
@@ -71,7 +67,7 @@ public class UserServiceImpl implements UserService {
         Employee employee = null;
 
         if (userDto.getEmployeeId() != null && !userDto.getEmployeeId().isEmpty()) {
-             employee = EmployeeMapper.mapToEmployee(employeeService.getEmployeeById(userDto.getEmployeeId()));
+            employee = EmployeeMapper.mapToEmployee(employeeService.getEmployeeById(userDto.getEmployeeId()));
         }
 
         User user = UserMapper.mapToUser(userDto);

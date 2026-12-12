@@ -39,6 +39,13 @@ public class LeaveRequestController {
 
     }
 
+    @PatchMapping("{id}/status-update")
+    public ResponseEntity<String> updateLeaveRequestStatus(@Valid @PathVariable("id") String requestId, @RequestParam String status) {
+        lService.updateLeaveRequestStatus(requestId, status);
+        return ResponseEntity.ok("Leave Request updated successfully");
+
+    }
+
     // Delete LeaveRequest entity API
     @DeleteMapping("{id}")
     public ResponseEntity<String> deleteLeaveRequest(@Valid @PathVariable("id") String requestId) {

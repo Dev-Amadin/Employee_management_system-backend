@@ -15,6 +15,8 @@ public interface LeaveRequestService {
 
     void deleteLeaveRequest(String leaveRequestId);
 
+    void updateLeaveRequestStatus(String leaveRequestId, String status);
+
     LeaveRequestSummaryDto getSummary(String employeeId);
 
 }

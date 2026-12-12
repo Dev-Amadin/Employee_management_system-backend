@@ -18,6 +18,7 @@ public class EmployeeDto {
     private String managerId;
     private String managerName;
     private String department;
+    private Integer leaveLeft;
     private Instant createdAt;
     private Instant updatedAt;
 

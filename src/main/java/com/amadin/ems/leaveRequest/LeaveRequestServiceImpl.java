@@ -10,6 +10,7 @@ import org.springframework.data.domain.Sort.Direction;
 import org.springframework.stereotype.Service;
 
 import com.amadin.ems.employee.Employee;
+import com.amadin.ems.employee.EmployeeDto;
 import com.amadin.ems.employee.EmployeeMapper;
 import com.amadin.ems.employee.EmployeeService;
 import com.amadin.ems.exception.ResourceNotFoundException;
@@ -25,9 +26,15 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
 
     @Override
     public LeaveRequestDTO createLeaveRequest(LeaveRequestDTO dto) {
-        Employee employee = EmployeeMapper.mapToEmployee(employeeService.getEmployeeById(dto.employeeId()));
+        EmployeeDto employeeDto = employeeService.getEmployeeById(dto.employeeId());
+        Employee employee = EmployeeMapper.mapToEmployee(employeeDto);
+        if (employeeDto.getManagerId().isBlank()) {
+            throw new ResourceNotFoundException("Employee has no assigned manager. Report to IT!");
+        }
+        Employee manager = EmployeeMapper.mapToEmployee(employeeService.getEmployeeById(employeeDto.getManagerId()));
         LeaveRequest request = LeaveRequestMapper.RequestDtoToEntity(dto);
         request.setEmployee(employee);
+        request.setApprovedBy(manager);
         request.setDuration(ChronoUnit.DAYS.between(dto.startDate(), dto.endDate()) + 1);
         request.setStatus("PENDING");
         request.setCreatedAt(Instant.now());
@@ -48,11 +55,19 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
 
     @Override
     public LeaveRequestDTO updateLeaveRequest(String leaveRequestId, LeaveRequestDTO dto) {
+        EmployeeDto employeeDto = employeeService.getEmployeeById(dto.employeeId());
+        Employee employee = EmployeeMapper.mapToEmployee(employeeDto);
+        if (employeeDto.getManagerId().isBlank()) {
+            throw new ResourceNotFoundException("Employee has no assigned manager. Report to IT!");
+        }
+        Employee manager = EmployeeMapper.mapToEmployee(employeeService.getEmployeeById(employeeDto.getManagerId()));
         LeaveRequest request = LeaveRequestMapper.RequestDtoToEntity(dto);
+        request.setId(leaveRequestId);
+        request.setEmployee(employee);
+        request.setApprovedBy(manager);
         request.setDuration(ChronoUnit.DAYS.between(dto.startDate(), dto.endDate()) + 1);
         request.setStatus("PENDING");
         request.setUpdatedAt(Instant.now());
-
         LeaveRequest savedRequest = lRequestRepository.save(request);
         return LeaveRequestMapper.RequestEntityToDto(savedRequest);
     }
@@ -118,16 +133,29 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
                     lRequestRepository.countByStatus("PENDING"),
                     lRequestRepository.countByStatus("APPROVED"),
                     lRequestRepository.countByStatus("REJECTED"),
-                    lRequestRepository.countByStatus("CANCELLED"));
+                    lRequestRepository.countByStatus("CANCELLED"),
+                    0);
         } else {
             requestSummaryDto = new LeaveRequestSummaryDto(
                     lRequestRepository.countByStatusAndEmployeeId("PENDING", employeeId),
                     lRequestRepository.countByStatusAndEmployeeId("APPROVED", employeeId),
                     lRequestRepository.countByStatusAndEmployeeId("REJECTED", employeeId),
-                    lRequestRepository.countByStatusAndEmployeeId("CANCELLED", employeeId));
+                    lRequestRepository.countByStatusAndEmployeeId("CANCELLED", employeeId),
+                    employeeService.getEmployeeById(employeeId).getLeaveLeft());
         }
 
         return requestSummaryDto;
+    }
+
+    @Override
+    public void updateLeaveRequestStatus(String leaveRequestId, String status) {
+        LeaveRequest request = lRequestRepository.findById(leaveRequestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Leave Request not found. id: " + leaveRequestId));
+
+        request.setStatus(status);
+        request.setUpdatedAt(Instant.now());
+
+        lRequestRepository.save(request);
     }
 
 }

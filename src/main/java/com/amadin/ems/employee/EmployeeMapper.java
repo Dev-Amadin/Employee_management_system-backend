@@ -13,6 +13,7 @@ public class EmployeeMapper {
                         ? employee.getManager().getFirstName() + " " + employee.getManager().getLastName()
                         : "",
                 employee.getDepartment(),
+                employee.getLeaveLeft(),
                 employee.getCreatedAt(),
                 employee.getUpdatedAt());
     }
@@ -26,7 +27,7 @@ public class EmployeeMapper {
                 employeeDto.getDepartment(),
                 null,
                 null,
-                null,
+                employeeDto.getLeaveLeft(),
                 employeeDto.getCreatedAt(),
                 employeeDto.getUpdatedAt());
     }

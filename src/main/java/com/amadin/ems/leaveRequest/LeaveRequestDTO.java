@@ -11,7 +11,7 @@ public record LeaveRequestDTO(
         Long duration,
         String reason,
         String status,
-        String employeeId,
+        @NotNull(message = "Employee is required") String employeeId,
         String employeeName,
         String approvedById,
         String approvedByName,
